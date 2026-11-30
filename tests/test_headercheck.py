@@ -1,0 +1,66 @@
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+from headercheck.core import evaluate, fetch_headers
+from headercheck.cli import main
+
+GOOD = {
+    "strict-transport-security": "max-age=1",
+    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=()",
+}
+
+
+class H(BaseHTTPRequestHandler):
+    def version_string(self):
+        return "test"
+
+    def date_time_string(self, timestamp=None):
+        return "now"
+
+    def do_GET(self):
+        self.send_response(200)
+        for k, v in GOOD.items():
+            self.send_header(k, v)
+        self.end_headers()
+
+    def log_message(self, *a):
+        pass
+
+
+class T(unittest.TestCase):
+    def test_all_pass(self):
+        self.assertTrue(all(ok for _, ok, _ in evaluate(GOOD)))
+
+    def test_missing(self):
+        res = dict((n, ok) for n, ok, _ in evaluate({}))
+        self.assertFalse(res["Content-Security-Policy"])
+        self.assertFalse(res["Clickjacking protection"])
+
+    def test_nosniff_value(self):
+        res = dict((n, ok) for n, ok, _ in evaluate({"X-Content-Type-Options": "wrong"}))
+        self.assertFalse(res["X-Content-Type-Options"])
+
+    def test_server_version(self):
+        names = [n for n, ok, _ in evaluate({"Server": "nginx/1.2.3"}) if not ok]
+        self.assertIn("Server version disclosure", names)
+
+    def test_bad_scheme(self):
+        with self.assertRaises(ValueError):
+            fetch_headers("file:///etc/passwd")
+
+    def test_live_server(self):
+        srv = HTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            self.assertEqual(main([f"http://127.0.0.1:{srv.server_port}/"]), 0)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
+if __name__ == "__main__":
+    unittest.main()
