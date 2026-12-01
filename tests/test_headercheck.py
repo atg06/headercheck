@@ -1,6 +1,9 @@
+import email.message
 import threading
 import unittest
+import urllib.error
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from unittest import mock
 
 from headercheck.core import evaluate, fetch_headers
 from headercheck.cli import main
@@ -51,6 +54,16 @@ class T(unittest.TestCase):
     def test_bad_scheme(self):
         with self.assertRaises(ValueError):
             fetch_headers("file:///etc/passwd")
+
+    def test_http_error_status_still_checked(self):
+        # A 4xx/5xx response must be evaluated, not reported as a network error (exit 2).
+        hdrs = email.message.Message()
+        for k, v in GOOD.items():
+            hdrs[k] = v
+        err = urllib.error.HTTPError("http://example.invalid/", 404, "Not Found", hdrs, None)
+        with mock.patch("urllib.request.urlopen", side_effect=err):
+            self.assertEqual(fetch_headers("http://example.invalid/")["X-Content-Type-Options"], "nosniff")
+            self.assertEqual(main(["http://example.invalid/"]), 0)
 
     def test_live_server(self):
         srv = HTTPServer(("127.0.0.1", 0), H)

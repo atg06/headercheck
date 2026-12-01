@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import urllib.error
 import urllib.request
 
 CHECKS = [
@@ -34,5 +35,9 @@ def fetch_headers(url: str, timeout: float = 10.0) -> dict:
     if not url.lower().startswith(("http://", "https://")):
         raise ValueError("URL must start with http:// or https://")
     req = urllib.request.Request(url, method="GET", headers={"User-Agent": "headercheck/0.1"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (scheme checked above)
-        return dict(resp.headers.items())
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (scheme checked above)
+            return dict(resp.headers.items())
+    except urllib.error.HTTPError as e:
+        # 4xx/5xx responses still carry headers worth checking.
+        return dict(e.headers.items())

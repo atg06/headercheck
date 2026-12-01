@@ -16,7 +16,7 @@ pip install .
 headercheck https://example.com
 ```
 
-Prints PASS/FAIL per header with a fix suggestion. Exit code 1 if any check fails, 2 on network errors. Only scan sites you own or have permission to test.
+Prints PASS/FAIL per header with a fix suggestion. Exit code 1 if any check fails, 2 on network errors. Error responses (4xx/5xx) are still checked. Only scan sites you own or have permission to test.
 
 ## Development
 
