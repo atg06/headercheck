@@ -47,6 +47,20 @@ class T(unittest.TestCase):
         res = dict((n, ok) for n, ok, _ in evaluate({"X-Content-Type-Options": "wrong"}))
         self.assertFalse(res["X-Content-Type-Options"])
 
+    def test_hsts_max_age_zero(self):
+        res = dict((n, ok) for n, ok, _ in evaluate({"Strict-Transport-Security": "max-age=0"}))
+        self.assertFalse(res["Strict-Transport-Security"])
+        res = dict((n, ok) for n, ok, _ in evaluate({"Strict-Transport-Security": "includeSubDomains"}))
+        self.assertFalse(res["Strict-Transport-Security"])
+        res = dict((n, ok) for n, ok, _ in evaluate({"Strict-Transport-Security": "Max-Age=31536000; preload"}))
+        self.assertTrue(res["Strict-Transport-Security"])
+
+    def test_x_frame_options_value(self):
+        res = dict((n, ok) for n, ok, _ in evaluate({"X-Frame-Options": "ALLOWALL"}))
+        self.assertFalse(res["Clickjacking protection"])
+        res = dict((n, ok) for n, ok, _ in evaluate({"X-Frame-Options": "SAMEORIGIN"}))
+        self.assertTrue(res["Clickjacking protection"])
+
     def test_server_version(self):
         names = [n for n, ok, _ in evaluate({"Server": "nginx/1.2.3"}) if not ok]
         self.assertIn("Server version disclosure", names)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import urllib.error
 import urllib.request
 
@@ -21,9 +22,15 @@ def evaluate(headers: dict) -> list:
         ok = key in h
         if key == "x-content-type-options":
             ok = ok and h[key].strip().lower() == "nosniff"
+        elif key == "strict-transport-security":
+            # max-age=0 tells browsers to forget HSTS, so it is not protection.
+            m = re.search(r"max-age\s*=\s*\"?(\d+)", h.get(key, ""), re.I)
+            ok = ok and m is not None and int(m.group(1)) > 0
         results.append((name, ok, "" if ok else advice))
     csp = h.get("content-security-policy", "")
-    framing_ok = "x-frame-options" in h or "frame-ancestors" in csp.lower()
+    # Only DENY and SAMEORIGIN are honoured; ALLOW-FROM and others are ignored by browsers.
+    xfo_ok = h.get("x-frame-options", "").strip().lower() in ("deny", "sameorigin")
+    framing_ok = xfo_ok or "frame-ancestors" in csp.lower()
     results.append(("Clickjacking protection", framing_ok,
                     "" if framing_ok else "Add 'X-Frame-Options: DENY' or CSP 'frame-ancestors'."))
     if "server" in h and any(ch.isdigit() for ch in h["server"]):
