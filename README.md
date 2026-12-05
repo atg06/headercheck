@@ -2,7 +2,7 @@
 
 Check a website's HTTP security headers and get fix suggestions.
 
-Zero dependencies, Python 3.9+.
+Zero dependencies, Python 3.10+.
 
 ## Install
 
@@ -18,7 +18,21 @@ Or from a clone: `git clone https://github.com/atg06/headercheck && cd headerche
 
 ```
 headercheck https://example.com
+headercheck --json https://example.com   # machine-readable result
 ```
+
+Example output:
+
+```
+PASS  Strict-Transport-Security
+PASS  Content-Security-Policy
+PASS  X-Content-Type-Options
+PASS  Referrer-Policy
+FAIL  Permissions-Policy  -> Add a Permissions-Policy to disable unused browser features.
+PASS  Clickjacking protection
+```
+
+Checks: Strict-Transport-Security (with `max-age` above 0), Content-Security-Policy, X-Content-Type-Options (`nosniff`), Referrer-Policy, Permissions-Policy, clickjacking protection (X-Frame-Options or CSP `frame-ancestors`) and a version number in the Server header.
 
 Prints PASS/FAIL per header with a fix suggestion. Exit code 1 if any check fails, 2 on network errors. Error responses (4xx/5xx) are still checked. Only scan sites you own or have permission to test.
 

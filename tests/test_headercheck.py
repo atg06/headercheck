@@ -79,6 +79,21 @@ class T(unittest.TestCase):
             self.assertEqual(fetch_headers("http://example.invalid/")["X-Content-Type-Options"], "nosniff")
             self.assertEqual(main(["http://example.invalid/"]), 0)
 
+    def test_json_output(self):
+        import contextlib
+        import io
+        import json
+        bad = dict(GOOD)
+        del bad["Permissions-Policy"]
+        out = io.StringIO()
+        with mock.patch("headercheck.cli.fetch_headers", return_value=bad), contextlib.redirect_stdout(out):
+            self.assertEqual(main(["https://example.invalid/", "--json"]), 1)
+        data = json.loads(out.getvalue())
+        self.assertEqual(data["failed"], 1)
+        failed = [c for c in data["checks"] if not c["ok"]]
+        self.assertEqual(failed[0]["check"], "Permissions-Policy")
+        self.assertTrue(failed[0]["advice"])
+
     def test_live_server(self):
         srv = HTTPServer(("127.0.0.1", 0), H)
         threading.Thread(target=srv.serve_forever, daemon=True).start()

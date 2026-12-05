@@ -9,7 +9,7 @@ description = "Check a website's HTTP security headers and get fix suggestions."
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "atg06" }]
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 classifiers = ["License :: OSI Approved :: MIT License", "Programming Language :: Python :: 3", "Topic :: Security"]
 
 [project.urls]

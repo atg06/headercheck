@@ -4,6 +4,8 @@ import re
 import urllib.error
 import urllib.request
 
+from . import __version__
+
 CHECKS = [
     ("Strict-Transport-Security", "Add 'Strict-Transport-Security: max-age=31536000; includeSubDomains'."),
     ("Content-Security-Policy", "Add a Content-Security-Policy to limit where scripts and resources load from."),
@@ -41,7 +43,7 @@ def evaluate(headers: dict) -> list:
 def fetch_headers(url: str, timeout: float = 10.0) -> dict:
     if not url.lower().startswith(("http://", "https://")):
         raise ValueError("URL must start with http:// or https://")
-    req = urllib.request.Request(url, method="GET", headers={"User-Agent": "headercheck/0.1"})
+    req = urllib.request.Request(url, method="GET", headers={"User-Agent": f"headercheck/{__version__}"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (scheme checked above)
             return dict(resp.headers.items())
