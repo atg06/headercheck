@@ -32,7 +32,7 @@ FAIL  Permissions-Policy  -> Add a Permissions-Policy to disable unused browser 
 PASS  Clickjacking protection
 ```
 
-Checks: Strict-Transport-Security (with `max-age` above 0), Content-Security-Policy, X-Content-Type-Options (`nosniff`), Referrer-Policy, Permissions-Policy, clickjacking protection (X-Frame-Options or CSP `frame-ancestors`) and a version number in the Server header.
+Checks: Strict-Transport-Security (with `max-age` above 0), Content-Security-Policy, X-Content-Type-Options (`nosniff`), Referrer-Policy (fails on `unsafe-url`, `no-referrer-when-downgrade` or no recognised value), Permissions-Policy, clickjacking protection (X-Frame-Options or CSP `frame-ancestors`) and a version number in the Server header.
 
 Prints PASS/FAIL per header with a fix suggestion. Exit code 1 if any check fails, 2 on network errors. Error responses (4xx/5xx) are still checked. Only scan sites you own or have permission to test.
 

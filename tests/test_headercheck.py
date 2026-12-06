@@ -55,6 +55,20 @@ class T(unittest.TestCase):
         res = dict((n, ok) for n, ok, _ in evaluate({"Strict-Transport-Security": "Max-Age=31536000; preload"}))
         self.assertTrue(res["Strict-Transport-Security"])
 
+    def test_referrer_policy_weak_values(self):
+        def ok(v):
+            return dict((n, k) for n, k, _ in evaluate({"Referrer-Policy": v}))["Referrer-Policy"]
+        self.assertFalse(ok("unsafe-url"))
+        self.assertFalse(ok("no-referrer-when-downgrade"))
+        self.assertFalse(ok(""))
+        # Browsers use the last recognised token in a fallback list.
+        self.assertFalse(ok("no-referrer, unsafe-url"))
+        self.assertTrue(ok("unsafe-url, strict-origin-when-cross-origin"))
+        self.assertTrue(ok("No-Referrer"))
+        # Unknown trailing tokens are ignored by browsers, so unsafe-url still applies.
+        self.assertFalse(ok("unsafe-url, foo"))
+        self.assertFalse(ok("foo"))
+
     def test_x_frame_options_value(self):
         res = dict((n, ok) for n, ok, _ in evaluate({"X-Frame-Options": "ALLOWALL"}))
         self.assertFalse(res["Clickjacking protection"])

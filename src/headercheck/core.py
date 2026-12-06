@@ -14,6 +14,11 @@ CHECKS = [
     ("Permissions-Policy", "Add a Permissions-Policy to disable unused browser features."),
 ]
 
+REFERRER_VALUES = {
+    "no-referrer", "no-referrer-when-downgrade", "origin", "origin-when-cross-origin",
+    "same-origin", "strict-origin", "strict-origin-when-cross-origin", "unsafe-url",
+}
+
 
 def evaluate(headers: dict) -> list:
     """Return a list of (header, ok, advice). headers: any mapping; matching is case-insensitive."""
@@ -28,6 +33,10 @@ def evaluate(headers: dict) -> list:
             # max-age=0 tells browsers to forget HSTS, so it is not protection.
             m = re.search(r"max-age\s*=\s*\"?(\d+)", h.get(key, ""), re.I)
             ok = ok and m is not None and int(m.group(1)) > 0
+        elif key == "referrer-policy":
+            # Browsers apply the last recognised token; these leak full URLs cross-origin.
+            tokens = [t.strip().lower() for t in h.get(key, "").split(",") if t.strip().lower() in REFERRER_VALUES]
+            ok = ok and bool(tokens) and tokens[-1] not in ("unsafe-url", "no-referrer-when-downgrade")
         results.append((name, ok, "" if ok else advice))
     csp = h.get("content-security-policy", "")
     # Only DENY and SAMEORIGIN are honoured; ALLOW-FROM and others are ignored by browsers.
