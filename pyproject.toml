@@ -7,10 +7,10 @@ name = "headercheck"
 version = "0.1.0"
 description = "Check a website's HTTP security headers and get fix suggestions."
 readme = "README.md"
-license = { text = "MIT" }
+license = { text = "Apache-2.0" }
 authors = [{ name = "atg06" }]
 requires-python = ">=3.10"
-classifiers = ["License :: OSI Approved :: MIT License", "Programming Language :: Python :: 3", "Topic :: Security"]
+classifiers = ["License :: OSI Approved :: Apache Software License", "Programming Language :: Python :: 3", "Topic :: Security"]
 
 [project.urls]
 Homepage = "https://github.com/atg06/headercheck"

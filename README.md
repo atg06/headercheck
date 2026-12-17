@@ -46,4 +46,6 @@ Pull requests are welcome.
 
 ## License
 
-MIT
+Apache-2.0
+
+Previously released under MIT; since 2026-12-17 licensed under Apache-2.0.
