@@ -20,6 +20,18 @@ REFERRER_VALUES = {
 }
 
 
+def _frame_ancestors(csp: str) -> list:
+    """Return the frame-ancestors source list of each policy that has the directive."""
+    found = []
+    for policy in csp.lower().split(","):
+        for directive in policy.split(";"):
+            parts = directive.split()
+            if parts and parts[0] == "frame-ancestors":
+                found.append(parts[1:])
+                break  # browsers ignore repeats within one policy
+    return found
+
+
 def evaluate(headers: dict) -> list:
     """Return a list of (header, ok, advice). headers: any mapping; matching is case-insensitive."""
     h = {k.lower(): v for k, v in headers.items()}
@@ -41,9 +53,16 @@ def evaluate(headers: dict) -> list:
     csp = h.get("content-security-policy", "")
     # Only DENY and SAMEORIGIN are honoured; ALLOW-FROM and others are ignored by browsers.
     xfo_ok = h.get("x-frame-options", "").strip().lower() in ("deny", "sameorigin")
-    framing_ok = xfo_ok or "frame-ancestors" in csp.lower()
-    results.append(("Clickjacking protection", framing_ok,
-                    "" if framing_ok else "Add 'X-Frame-Options: DENY' or CSP 'frame-ancestors'."))
+    ancestors = _frame_ancestors(csp)
+    if ancestors:
+        # frame-ancestors overrides X-Frame-Options; a wildcard or bare scheme lets any site frame the page.
+        anyone = {"*", "http:", "https:", "http://*", "https://*"}
+        framing_ok = any(anyone.isdisjoint(sources) for sources in ancestors)
+        advice = "Restrict CSP 'frame-ancestors' (e.g. 'none' or 'self'); it overrides X-Frame-Options."
+    else:
+        framing_ok = xfo_ok
+        advice = "Add 'X-Frame-Options: DENY' or CSP 'frame-ancestors'."
+    results.append(("Clickjacking protection", framing_ok, "" if framing_ok else advice))
     if "server" in h and any(ch.isdigit() for ch in h["server"]):
         results.append(("Server version disclosure", False, "Hide the version number in the Server header."))
     return results

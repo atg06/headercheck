@@ -75,6 +75,22 @@ class T(unittest.TestCase):
         res = dict((n, ok) for n, ok, _ in evaluate({"X-Frame-Options": "SAMEORIGIN"}))
         self.assertTrue(res["Clickjacking protection"])
 
+    def test_frame_ancestors_value(self):
+        def ok(csp, **extra):
+            headers = {"Content-Security-Policy": csp, **extra}
+            return dict((n, k) for n, k, _ in evaluate(headers))["Clickjacking protection"]
+        for weak in ("*", "https:", "http:", "'self' https://*"):
+            self.assertFalse(ok(f"frame-ancestors {weak}"), weak)
+        for strong in ("'none'", "'self'", "https://*.example.com", ""):
+            self.assertTrue(ok(f"Frame-Ancestors {strong}"), strong)
+        # The name must be a directive, not text inside another directive's value.
+        self.assertFalse(ok("report-uri /frame-ancestors"))
+        # Browsers ignore X-Frame-Options when CSP has frame-ancestors.
+        self.assertFalse(ok("frame-ancestors *", **{"X-Frame-Options": "DENY"}))
+        # A repeated directive is ignored; with several policies, all are enforced.
+        self.assertFalse(ok("frame-ancestors *; frame-ancestors 'none'"))
+        self.assertTrue(ok("frame-ancestors *, frame-ancestors 'none'"))
+
     def test_server_version(self):
         names = [n for n, ok, _ in evaluate({"Server": "nginx/1.2.3"}) if not ok]
         self.assertIn("Server version disclosure", names)
